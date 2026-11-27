@@ -298,17 +298,23 @@ public class MrReviewBot {
     /**
      * 봇이 단 HIGH 줄 댓글 중 아직 Resolve 안 된 것을 세서 커밋 상태를 단다. 센 개수를 돌려준다.
      * 리뷰 결과가 아니라 GitLab 에 남은 댓글로 판정한다 → 사람이 Resolve 하면 다음 판정에서 풀린다.
+     * 코드도 댓글 내용도 보지 않는다. Resolve 여부만 센다.
+     * 주기 점검이 2분마다 부르므로, 지금 붙어 있는 색상·설명과 같으면 다시 붙이지 않는다 (15-2, 멱등).
      */
     public long judge(long projectId, long iid, String head) {
         GitLabApi.MergeRequest now = api.mergeRequest(projectId, iid);
         if (!head.equals(now.diffRefs().headSha())) return -1;    // 그사이 새 커밋 → 그 커밋의 리뷰가 판정한다
 
         long open = api.notes(projectId, iid).stream().filter(MrReviewBot::isOpenHigh).count();
-        if (open > 0) {
-            api.commitStatus(projectId, now, "failed", "해결 안 된 HIGH " + open + "개");
-        } else {
-            api.commitStatus(projectId, now, "success", "해결 안 된 HIGH 없음");
+        String state = open > 0 ? "failed" : "success";
+        String description = open > 0 ? "해결 안 된 HIGH " + open + "개" : "해결 안 된 HIGH 없음";
+
+        // 끝난 상태(failed·success)에 또 붙이면 GitLab 이 잡을 새로 쌓는다 → 같으면 보내지 않는다
+        GitLabApi.CommitStatus current = api.aiReviewStatus(projectId, head);
+        if (current != null && state.equals(current.status()) && description.equals(current.description())) {
+            return open;
         }
+        api.commitStatus(projectId, now, state, description);
         log.info("[bot] {}!{} 판정: 해결 안 된 HIGH {}개", projectId, iid, open);
         return open;
     }

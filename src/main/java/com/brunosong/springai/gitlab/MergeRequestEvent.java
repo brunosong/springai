@@ -74,9 +74,9 @@ public record MergeRequestEvent(
 
     // ========== 같은 이벤트 가르기 ==========
 
-    /** 같은 MR 의 같은 커밋인지 가르는 열쇠. 예: "1!2@85540632…" */
+    /** 같은 MR 의 같은 커밋인지 가르는 열쇠. 예: "1!2@85540632…" (만드는 규칙은 ReviewQueue.key 한 곳에) */
     public String key() {
         String head = attributes.lastCommit() == null ? "?" : attributes.lastCommit().id();
-        return project.id() + "!" + attributes.iid() + "@" + head;
+        return ReviewQueue.key(project.id(), attributes.iid(), head);
     }
 }

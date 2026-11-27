@@ -15,9 +15,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 봇이 쓰는 GitLab REST API 5개만 감싼다.
- *   읽기 : project, mergeRequest, notes
- *   쓰기 : comment(요약 댓글), commentOnLine(줄 댓글)
+ * 봇이 쓰는 GitLab REST API 만 감싼다.
+ *   읽기 : project, mergeRequest, notes, me, openMergeRequests, aiReviewStatus
+ *   쓰기 : comment(요약 댓글), commentOnLine(줄 댓글), commitStatus(ai-review 색상)
  * 토큰은 PRIVATE-TOKEN 헤더로 보낸다 (application-local.yaml 의 gitlab.token).
  */
 @Slf4j
@@ -38,7 +38,7 @@ public class GitLabApi {
             @JsonProperty("target_branch") String targetBranch,
             @JsonProperty("web_url") String webUrl,
             @JsonProperty("diff_refs") DiffRefs diffRefs,
-            @JsonProperty("head_pipeline") Pipeline headPipeline) {}   // ← 추가: 없으면 null
+            @JsonProperty("head_pipeline") Pipeline headPipeline) {}   // 없으면 null
 
     /** MR 의 세 커밋. 줄 댓글을 달 때 세 개 다 필요하다 */
     public record DiffRefs(
@@ -47,15 +47,32 @@ public class GitLabApi {
             @JsonProperty("head_sha") String headSha) {}       // MR 의 마지막 커밋
 
     /** 파이프라인. sha 는 이 파이프라인이 돈 커밋 */
-    public record Pipeline(long id, String sha, String status) {}     // ← 추가
+    public record Pipeline(long id, String sha, String status) {}
 
     /** MR 에 달린 댓글 하나. system 은 "커밋을 추가했다" 같은 GitLab 자동 기록 */
     public record Note(long id, String body, boolean system,
-                       boolean resolvable,          // ← 추가: 줄 댓글(토론)이면 true
-                       Boolean resolved) {}         // ← 추가: 사람이 Resolve 를 눌렀나. 줄 댓글이 아니면 GitLab 이 칸을 안 보낸다 → null
+                       boolean resolvable,          // 줄 댓글(스레드)이면 true
+                       Boolean resolved) {}         // Resolve 됐나. 줄 댓글이 아니면 GitLab 이 칸을 안 보낸다 → null
+
+    /** 토큰의 주인 (15-2) */
+    public record User(String username) {}
+
+    /** 열린 MR 목록에서 쓰는 칸 (15-2) */
+    public record OpenMergeRequest(
+            @JsonProperty("project_id") long projectId,
+            long iid,
+            String sha,              // head 커밋
+            boolean draft) {}
+
+    /** 커밋 상태 하나. status 가 ai-review 색상이다: running 🔵, failed 🔴, success 🟢 (15-2) */
+    public record CommitStatus(String name, String status, String description) {}
+
     // ========== 준비 ==========
 
     private final RestClient http;
+
+    /** me() 결과를 기억해 둔다 */
+    private volatile String me;
 
     public GitLabApi(RestClient.Builder builder,
                      @Value("${gitlab.url}") String url,
@@ -96,6 +113,37 @@ public class GitLabApi {
             if (next == null || next.isBlank()) return all;
             page++;
         }
+    }
+
+    /**
+     * 이 토큰의 사용자 이름 (그룹 토큰이면 group_27_bot_…). 봇 자신의 댓글을 거르는 데 쓴다. (15-2)
+     * 설정에 적지 않고 토큰에게 직접 묻는다 → 토큰을 바꿔도 고칠 게 없다. 처음 한 번만 묻는다.
+     */
+    public String me() {
+        if (me == null) {
+            me = http.get().uri("/user").retrieve().body(User.class).username();
+        }
+        return me;
+    }
+
+    /**
+     * 토큰이 볼 수 있는 열린 MR 전부 (그룹 토큰이면 그룹 안 모든 프로젝트). 100개까지. (15-2)
+     * scope=all 이 없으면 "토큰 주인이 만든 MR" 만 나온다 → 봇에게는 빈 목록.
+     */
+    public List<OpenMergeRequest> openMergeRequests() {
+        return http.get()
+                .uri("/merge_requests?scope=all&state=opened&per_page=100")
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+    }
+
+    /** 커밋의 ai-review 상태(색상). 없으면 null. GitLab 은 이름마다 마지막 것만 돌려준다 (15-2) */
+    public CommitStatus aiReviewStatus(long projectId, String sha) {
+        List<CommitStatus> list = http.get()
+                .uri("/projects/{id}/repository/commits/{sha}/statuses?name=ai-review", projectId, sha)
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+        return list == null || list.isEmpty() ? null : list.get(0);
     }
 
     // ========== 쓰기 ==========
@@ -140,14 +188,14 @@ public class GitLabApi {
     }
 
     /**
-     * MR head 커밋에 커밋 상태 "ai-review" 를 단다. failed 면 파이프라인이 실패가 된다.
+     * MR head 커밋에 커밋 상태 "ai-review"(색상)를 단다. failed 면 파이프라인이 실패가 된다 → Merge 버튼 잠김.
      * head 파이프라인(CI)이 있으면 거기에 붙인다 — 따로 만들면 CI 파이프라인이 성공해서 머지가 열린다.
      */
     public void commitStatus(long projectId, MergeRequest mr, String state, String description) {
         String head = mr.diffRefs().headSha();
         Map<String, Object> body = new HashMap<>();
         body.put("name", "ai-review");
-        body.put("state", state);                     // running, success, failed
+        body.put("state", state);                     // running 🔵, success 🟢, failed 🔴
         body.put("description", description);         // 잡 옆에 보이는 한 줄
         body.put("target_url", mr.webUrl());          // 잡을 누르면 갈 곳
         body.put("ref", mr.sourceBranch());
