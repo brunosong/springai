@@ -31,7 +31,7 @@ public class MergeGuard {
     }
 
     /** 앱이 뜨고 30초 뒤 처음, 그 뒤로는 앞 점검이 끝나고 2분마다 (fixedDelay → 겹치지 않는다) */
-    @Scheduled(initialDelayString = "PT30S", fixedDelayString = "${gitlab.guard-interval:PT2M}")
+    //@Scheduled(initialDelayString = "PT30S", fixedDelayString = "${gitlab.guard-interval:PT2M}")
     public void sweep() {
         List<GitLabApi.OpenMergeRequest> mrs;
         try {

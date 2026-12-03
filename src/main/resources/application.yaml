@@ -18,6 +18,12 @@ spring:
             order-server:
               url: http://localhost:8081
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics
+
 logging:
   level:
     org.springframework.ai.chat.client.advisor: DEBUG
