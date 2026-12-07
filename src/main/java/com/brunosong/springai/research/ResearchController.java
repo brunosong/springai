@@ -23,19 +23,23 @@ public class ResearchController {
     private final ChatClient gemini;
     private final ChatClient ollama;
 
+    private final ResearchWorker worker;
+
     public ResearchController(SearchClient search, PageReader reader,
                               @Qualifier("geminiChatClient") ChatClient gemini,
-                              @Qualifier("ollamaChatClient") ChatClient ollama) {
+                              @Qualifier("ollamaChatClient") ChatClient ollama,
+                              ResearchWorker worker) {
         this.search = search;
         this.reader = reader;
         this.gemini = gemini;
         this.ollama = ollama;
+        this.worker = worker;
     }
 
     // ---------- 실습 1: 검색 도구 ----------
     @GetMapping("/search")
     public List<SearchResult> search(@RequestParam String q) {
-        return search.search(q, 5);
+        return search.search(q, ResearchTools.MAX_RESULTS);
     }
 
     // ---------- 실습 2: 페이지 읽기 ----------
@@ -56,6 +60,14 @@ public class ResearchController {
     public ResearchPlan plan(@RequestParam String q,
                              @RequestParam(defaultValue = "ollama") String model) {
         return makePlan(pick(model), q);
+    }
+
+    // ---------- 실습 4: 조사원 한 명 ----------
+    @GetMapping("/worker")
+    public ResearchWorker.Result worker(@RequestParam String q,
+                                        @RequestParam String subtopic,
+                                        @RequestParam(defaultValue = "ollama") String model) {
+        return worker.research(pick(model), q, subtopic);
     }
 
     private ChatClient pick(String model) {
