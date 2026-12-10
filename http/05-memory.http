@@ -1,0 +1,32 @@
+### 기억 없음
+GET {{host}}/memory/none?q=내 이름은 철수야
+
+###
+GET {{host}}/memory/none?q=내 이름이 뭐라고 했지?
+
+### 직접 기억
+GET {{host}}/memory/manual?q=내 이름은 철수야
+
+###
+GET {{host}}/memory/manual?q=내 이름이 뭐라고 했지?
+
+###
+GET {{host}}/memory/manual/history
+
+### ChatMemory (대화 id별)
+GET {{host}}/memory/chat?id=chulsoo&q=내 이름은 철수야
+
+###
+GET {{host}}/memory/chat?id=chulsoo&q=내 이름이 뭐라고 했지?
+
+### 다른 사람은 모른다
+GET {{host}}/memory/chat?id=younghee&q=내 이름이 뭐라고 했지?
+
+### 기록 보기
+GET {{host}}/memory/history?id=chulsoo
+
+### 기록 지우기
+DELETE {{host}}/memory/history?id=chulsoo
+
+### 토큰 사용량
+GET {{host}}/memory/chat/usage?id=chulsoo&q=안녕

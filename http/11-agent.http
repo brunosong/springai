@@ -1,0 +1,11 @@
+### 비서 에이전트 (model: ollama | gemini)
+# @timeout 300
+GET {{host}}/agent/assistant?model=ollama
+
+### 도구 호출 한도 (behavior: RETURN_ERROR_RESPONSE | THROW)
+# @timeout 300
+GET {{host}}/agent/limited?model=ollama&behavior=RETURN_ERROR_RESPONSE
+
+### 계획 세우기
+# @timeout 300
+GET {{host}}/agent/plan

@@ -1,0 +1,22 @@
+### 체인 (commits 없으면 예제 커밋)
+# @timeout 300
+GET {{host}}/workflow/chain
+
+### 라우팅
+GET {{host}}/workflow/route?question=어제 주문한 신발 언제 와요?
+
+### 병렬 (parallel=false 로 순서대로와 비교)
+# @timeout 300
+GET {{host}}/workflow/parallel?parallel=true
+
+###
+# @timeout 300
+GET {{host}}/workflow/parallel?parallel=false
+
+### 오케스트레이터-워커
+# @timeout 300
+GET {{host}}/workflow/orchestrate?topic=Java 가상 스레드
+
+### 평가-개선
+# @timeout 300
+GET {{host}}/workflow/evaluate?generator=ollama&evaluator=ollama

@@ -1,0 +1,14 @@
+### 위키에 묻기
+# @timeout 300
+GET {{host}}/wiki/ask?q=Advisor order 값이 작으면 요청 때 먼저 실행돼?
+
+### 퀴즈 만들기
+# @timeout 300
+GET {{host}}/wiki/quiz/generate?doc=Spring AI 09 Advisor&section=5. 실습 4
+
+### 퀴즈 보기
+GET {{host}}/wiki/quiz?doc=Spring AI 12 워크플로 패턴
+
+### 채점 (id 는 퀴즈 보기 결과에서)
+# @timeout 300
+GET {{host}}/wiki/grade?id=df555a95&answer=워크플로는 코드가 순서를 정하고 에이전트는 모델이 정한다

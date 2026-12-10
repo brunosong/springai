@@ -1,0 +1,23 @@
+### 도구 목록
+GET {{host}}/mcp-client/tools
+
+### 도구로 답하기
+GET {{host}}/mcp-client/ask?q=주문 A100 지금 어디쯤이야?
+
+### 연결된 서버
+GET {{host}}/mcp-client/servers
+
+### 도구 원본
+GET {{host}}/mcp-client/raw-tools
+
+### 리소스·프롬프트 목록
+GET {{host}}/mcp-client/catalog
+
+### 리소스로 답하기
+GET {{host}}/mcp-client/refund?q=마음이 바뀌었는데 환불돼?
+
+### 프롬프트 쓰기
+GET {{host}}/mcp-client/guide?orderId=A100
+
+###
+GET {{host}}/mcp-client/guide?orderId=A300

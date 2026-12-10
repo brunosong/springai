@@ -1,0 +1,20 @@
+### 검색만
+GET {{host}}/rag/search?q=환불은 언제까지 돼?
+
+### RAG 답
+GET {{host}}/rag/ask?q=환불은 언제까지 돼?
+
+### 찾은 문서까지 보기
+GET {{host}}/rag/ask/debug?q=해외로도 보내 줘?
+
+### topK, threshold 조절
+GET {{host}}/rag/ask/tuned?q=배송은 며칠 걸려?&topK=2&threshold=0.5
+
+### 카테고리 필터 (refund, delivery, order, account, point, cs)
+GET {{host}}/rag/search/filter?q=얼마나 걸려?&category=delivery
+
+###
+GET {{host}}/rag/ask/filter?q=얼마나 걸려?&category=delivery
+
+### 모듈식 RAG
+GET {{host}}/rag/modular?q=환불은 언제까지 돼?

@@ -43,3 +43,6 @@ application-local.yml
 ### digital-twin 개인 자료 ###
 digital-twin/src/main/resources/data/*.pdf
 twin-memory/
+
+### HTTP Client 비밀값 ###
+http/http-client.private.env.json

@@ -1,0 +1,5 @@
+### 01 Basic — Gemini
+GET {{host}}/basic/gemini?q=스프링 AI를 한 문장으로 설명해줘
+
+### 01 Basic — Ollama
+GET {{host}}/basic/ollama?q=안녕

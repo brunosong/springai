@@ -1,0 +1,11 @@
+### 스트리밍 (SSE)
+GET {{host}}/streaming/chat?q=자바의 장점 3가지
+
+### 스트리밍 + 로그
+GET {{host}}/streaming/chat/log?q=자바의 장점 3가지
+
+### 스트리밍 + 토큰 사용량
+GET {{host}}/streaming/chat/usage?q=자바의 장점 3가지
+
+### 모아서 한 번에
+GET {{host}}/streaming/chat/collect?q=자바의 장점 3가지

@@ -1,0 +1,11 @@
+### 프롬프트 템플릿
+GET {{host}}/prompt/explain?topic=블랙홀&line=2
+
+### 역할 주기
+GET {{host}}/prompt/role?role=해적&q=오늘 점심 뭐 먹을까?
+
+### 번역
+GET {{host}}/prompt/translate?language=영어&text=오늘 날씨 좋다
+
+### 메시지
+GET {{host}}/prompt/message?text=포도

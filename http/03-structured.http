@@ -1,0 +1,14 @@
+### 영화 하나 (Gemini)
+GET {{host}}/structured/movie?genre=SF
+
+### 영화 하나 (다른 방식)
+GET {{host}}/structured/movie2?genre=SF
+
+### 영화 목록 (Ollama)
+GET {{host}}/structured/ollama/movie?genre=SF
+
+### 리뷰 감정 분석 (Ollama)
+GET {{host}}/structured/ollama/review?text=배송은 느렸지만 제품은 정말 좋아요
+
+###
+GET {{host}}/structured/ollama/review?text=포장이 다 뜯겨서 왔어요. 다신 안 삽니다

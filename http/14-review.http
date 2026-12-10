@@ -1,0 +1,14 @@
+### 도구만 (diff 보기)
+GET {{host}}/review/tools?from=HEAD~1&to=HEAD
+
+### 리뷰
+# @timeout 600
+GET {{host}}/review?from=HEAD~1&to=HEAD&model=ollama
+
+### 보고서
+# @timeout 600
+GET {{host}}/review/report?from=HEAD~1&to=HEAD&model=ollama
+
+### 파일별 병렬 리뷰
+# @timeout 600
+GET {{host}}/review/parallel?from=HEAD~1&to=HEAD&model=ollama

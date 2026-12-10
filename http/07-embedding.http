@@ -1,0 +1,26 @@
+### 임베딩 하나
+GET {{host}}/embedding/embed?text=안녕하세요
+
+### 유사도
+GET {{host}}/embedding/similarity?a=환불하고 싶어요&b=돈 돌려받고 싶어요
+
+### 키워드 검색
+GET {{host}}/embedding/search/keyword?q=돈 돌려받기
+
+### 의미 검색
+GET {{host}}/embedding/search/semantic?q=돈 돌려받기&k=3
+
+### 여러 개 한 번에
+GET {{host}}/embedding/batch
+
+### 응답 메타데이터
+GET {{host}}/embedding/response?text=안녕하세요
+
+### 저장소에 넣기
+POST {{host}}/embedding/index?text=쿠폰은 결제 화면에서 적용할 수 있습니다.
+
+### 저장소 검색
+GET {{host}}/embedding/index/search?q=쿠폰 어디서 써요?&k=3&threshold=0.5
+
+### 검색해서 답하기
+GET {{host}}/embedding/ask?q=쿠폰 어디서 써요?

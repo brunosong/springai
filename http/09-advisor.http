@@ -1,0 +1,20 @@
+### 로그 Advisor
+GET {{host}}/advisor/log
+
+### 시간 재기
+GET {{host}}/advisor/timing
+
+### 개인정보 가리기
+GET {{host}}/advisor/mask
+
+### 실행 순서
+GET {{host}}/advisor/order
+
+### 금칙어 막기
+GET {{host}}/advisor/safeguard
+
+###
+GET {{host}}/advisor/safeguard2
+
+### 스트리밍에서도
+GET {{host}}/advisor/stream

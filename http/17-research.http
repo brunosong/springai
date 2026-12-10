@@ -1,0 +1,97 @@
+### ===== 17-1 검색과 페이지 읽기 =====
+
+### 검색
+GET {{host}}/research/search?q=Spring AI 2.0 release
+
+###
+GET {{host}}/research/search?q=스프링 AI 2.0 출시
+
+### 페이지 읽기
+GET {{host}}/research/read?url=https://docs.spring.io/spring-ai/reference/
+
+###
+GET {{host}}/research/read?url=https://en.wikipedia.org/wiki/Spring_Framework
+
+### 내부 주소 막기 — 모두 막혀야 한다
+GET {{host}}/research/read?url=http://localhost:9080/actuator/health
+
+###
+GET {{host}}/research/read?url=http://localhost:11434/api/tags
+
+###
+GET {{host}}/research/read?url=http://169.254.169.254/latest/meta-data/
+
+###
+GET {{host}}/research/read?url=file:///C:/Windows/win.ini
+
+### http → https 리다이렉트는 통과
+GET {{host}}/research/read?url=http://github.com
+
+### ===== 17-2 소주제와 조사원 =====
+
+### 소주제 나누기 (model: ollama | gemini)
+# @timeout 300
+GET {{host}}/research/plan?q=Spring AI 2.0은 1.x와 무엇이 달라졌나?
+
+###
+# @timeout 300
+GET {{host}}/research/plan?q=Java 21 가상 스레드는 언제 써야 하고, 언제 쓰면 안 되나?
+
+###
+# @timeout 300
+GET {{host}}/research/plan?q=Tavily 검색은 무료로 얼마나 쓸 수 있나?
+
+###
+# @timeout 300
+GET {{host}}/research/plan?q=Spring AI 2.0은 1.x와 무엇이 달라졌나?&model=gemini
+
+### 조사원 한 명
+# @timeout 600
+GET {{host}}/research/worker?model=gemini&q=Spring Framework는 누가 언제 만들었나?&subtopic=Spring Framework 최초 출시 연도와 만든 사람
+
+###
+# @timeout 600
+GET {{host}}/research/worker?q=Spring AI 2.0은 1.x와 무엇이 달라졌나?&subtopic=Spring AI 2.0의 주요 변경 사항
+
+### 🧪 6: 가짜 검색으로 내부 주소 넣기 (17-2 해 보기에서 만든 뒤)
+GET {{host}}/research/inject-test
+
+### ===== 17-3 병렬 조사와 보고서 =====
+
+### 전체 실행 (parallel: 동시에 돌릴 조사원 수)
+# @timeout 900
+GET {{host}}/research/run?q=Spring Framework는 누가, 언제 만들었나?
+
+###
+# @timeout 900
+GET {{host}}/research/run?q=Spring AI 2.0은 1.x와 무엇이 달라졌나?&parallel=2
+
+###
+# @timeout 900
+GET {{host}}/research/run?q=Java 21 가상 스레드는 언제 써야 하고, 언제 쓰면 안 되나?&model=gemini
+
+### ===== 17-4 채점과 그라운딩 비교 (실습에서 만든 뒤) =====
+
+### 보고서 + 사실 검사
+# @timeout 900
+GET {{host}}/research/run?q=Spring Framework는 누가, 언제 만들었나?&check=true
+
+### 문장 하나 사실 검사 — 맞음
+# @timeout 300
+GET {{host}}/research/factcheck?note=프레임워크는 2003년 6월 Apache 2.0 라이선스로 처음 배포되었다.&sentence=Spring은 2003년 Apache 2.0 라이선스로 배포되었다[1].
+
+### 틀림
+# @timeout 300
+GET {{host}}/research/factcheck?note=프레임워크는 2003년 6월 Apache 2.0 라이선스로 처음 배포되었다.&sentence=Spring은 2003년 MIT 라이선스로 공개되었다[1].
+
+### 노트에 없는 말이 섞임
+# @timeout 300
+GET {{host}}/research/factcheck?note=프레임워크는 2003년 6월 Apache 2.0 라이선스로 처음 배포되었다.&sentence=Spring은 2003년에 배포되었고 지금은 가장 인기 있는 자바 프레임워크다[1].
+
+### 그라운딩 검색과 비교
+# @timeout 300
+GET {{host}}/research/grounded?q=Spring AI 최신 버전은 몇이고 언제 나왔어?
+
+###
+# @timeout 900
+GET {{host}}/research/run?q=Spring AI 최신 버전은 몇이고 언제 나왔어?&model=gemini

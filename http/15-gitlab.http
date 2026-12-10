@@ -1,0 +1,41 @@
+### 손으로 리뷰 (dryRun=true 면 댓글을 달지 않는다)
+# @timeout 600
+GET {{host}}/gitlab/review?project=16&mr=2&dryRun=true
+
+### 손으로 판정 (15-1)
+POST {{host}}/gitlab/judge?project=16&mr=2
+
+### 웹훅 흉내 — Merge Request Hook
+# webhookSecret 은 http-client.private.env.json 에
+POST {{host}}/gitlab/webhook
+Content-Type: application/json
+X-Gitlab-Event: Merge Request Hook
+X-Gitlab-Token: {{webhookSecret}}
+
+{
+  "object_kind": "merge_request",
+  "user": { "username": "root" },
+  "project": { "id": 16, "path_with_namespace": "root/demo-shop" },
+  "object_attributes": {
+    "iid": 2,
+    "title": "할인 계산과 사용자별 주문 수",
+    "state": "opened",
+    "action": "update",
+    "draft": false,
+    "last_commit": { "id": "head-commit-sha" }
+  }
+}
+
+### 웹훅 흉내 — Note Hook (댓글 "ai-review retry" 면 리뷰 다시)
+POST {{host}}/gitlab/webhook
+Content-Type: application/json
+X-Gitlab-Event: Note Hook
+X-Gitlab-Token: {{webhookSecret}}
+
+{
+  "object_kind": "note",
+  "user": { "username": "root" },
+  "project": { "id": 16 },
+  "object_attributes": { "noteable_type": "MergeRequest", "note": "ai-review retry", "system": false },
+  "merge_request": { "iid": 2, "state": "opened", "last_commit": { "id": "head-commit-sha" } }
+}

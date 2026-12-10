@@ -1,0 +1,23 @@
+### 도구 없이
+GET {{host}}/tool/no-tool
+
+### 시간 도구
+GET {{host}}/tool/time
+
+###
+GET {{host}}/tool/time?q=3일 뒤는 무슨 요일이야?
+
+###
+GET {{host}}/tool/time?q=안녕
+
+### 날씨 도구
+GET {{host}}/tool/weather?q=서울이랑 부산 중에 어디가 더 따뜻해?
+
+### 도구 여러 개
+GET {{host}}/tool/multi
+
+### 할 일
+GET {{host}}/tool/todo?q=내일 장보기 할 일로 추가해줘
+
+### 사용자별 할 일
+GET {{host}}/tool/my-todo?userId=chulsoo&q=내 할 일 보여줘
