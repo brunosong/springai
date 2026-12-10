@@ -104,4 +104,9 @@ public class ResearchTools {
         return s.length() <= max ? s : s.substring(0, max) + "…";
     }
 
+    /** 검색 결과에는 있었지만 아직 안 읽은 URL */
+    public List<String> unreadUrls() {
+        return searchedUrls.stream().filter(u -> !readPages.containsKey(u)).toList();
+    }
+
 }
