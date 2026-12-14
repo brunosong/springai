@@ -24,6 +24,9 @@ ext {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'   // 실습 1: DataSource, JdbcTemplate, schema.sql·data.sql 실행
+    runtimeOnly 'com.h2database:h2'                                      // 실습 1: 메모리 DB (Boot가 정한 버전 2.4.240)
+    implementation 'com.github.jsqlparser:jsqlparser:5.4'                // 실습 2: SQL을 문법으로 읽는다 (SqlGuard)
 
     implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
     implementation 'org.springframework.ai:spring-ai-starter-model-ollama'

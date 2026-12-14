@@ -4,6 +4,14 @@ server:
 spring:
   application:
     name: springai
+  datasource:
+    url: jdbc:h2:mem:shop;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  sql:
+    init:
+      schema-locations: classpath:sql/schema.sql
+      data-locations: classpath:sql/data.sql
   ai:
     mcp:
       client:
@@ -27,3 +35,9 @@ management:
 logging:
   level:
     org.springframework.ai.chat.client.advisor: DEBUG
+
+shop:
+  reader:
+    url: jdbc:h2:mem:shop
+    username: reader
+    password: reader

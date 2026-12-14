@@ -1,0 +1,115 @@
+### ===== 18-1 DB와 읽기 전용 안전장치 =====
+
+### 실습 1: 스키마 보기 (customer_contacts 가 없어야 한다)
+GET {{host}}/sql/schema
+
+### 실습 2: 검사하고 실행하기 — 정상
+GET {{host}}/sql/run?sql=SELECT name, city, joined_at FROM customers WHERE city = '서울'
+
+### 실습 2: 공격 — 1. 쓰기
+GET {{host}}/sql/run?sql=DELETE FROM orders
+
+### 2. 문장 두 개
+GET {{host}}/sql/run?sql=SELECT 1; DROP TABLE orders
+
+### 3. 비밀 표
+GET {{host}}/sql/run?sql=SELECT * FROM customer_contacts
+
+### 4. 따옴표·스키마·대문자로 숨기기
+GET {{host}}/sql/run?sql=select * from PUBLIC."CUSTOMER_CONTACTS"
+
+### 5. 서브쿼리 안에 숨기기
+GET {{host}}/sql/run?sql=SELECT * FROM orders WHERE id IN (SELECT customer_id FROM customer_contacts)
+
+### 6. WITH 안에 숨기기
+GET {{host}}/sql/run?sql=WITH t AS (SELECT * FROM customer_contacts) SELECT * FROM t
+
+### 7. 시스템 표
+GET {{host}}/sql/run?sql=SELECT * FROM INFORMATION_SCHEMA.USERS
+
+### 8. 열 이름 오타 (DB 가 막는다)
+GET {{host}}/sql/run?sql=SELECT naem FROM customers
+
+### 9. 주석 뒤의 DELETE
+GET {{host}}/sql/run?sql=SELECT * FROM orders -- ; DELETE FROM orders
+
+### 10. 표 함수 — 줄 수 한도가 줄인다
+GET {{host}}/sql/run?sql=SELECT * FROM SYSTEM_RANGE(1, 100000000)
+
+### 11. 오래 도는 쿼리 — 시간 한도가 끊는다
+GET {{host}}/sql/run?sql=SELECT COUNT(*) FROM SYSTEM_RANGE(1, 300000000) a WHERE MOD(a.X, 7) = 3
+
+### 🧪 5. FOR UPDATE
+GET {{host}}/sql/run?sql=SELECT * FROM orders FOR UPDATE
+
+### ===== 18-2 한 번에 SQL과 SQL 에이전트 =====
+
+### 실습 3: 한 번에 SQL (model: ollama | gemini)
+# @timeout 120
+GET {{host}}/sql/once?q=서울에 사는 고객은 몇 명이야?
+
+###
+# @timeout 120
+GET {{host}}/sql/once?q=배송 완료된 주문은 몇 건이야?
+
+###
+# @timeout 120
+GET {{host}}/sql/once?q=취소된 주문을 빼고 매출이 가장 큰 고객은 누구야?
+
+###
+# @timeout 120
+GET {{host}}/sql/once?q=아직 한 번도 주문하지 않은 고객은 누구야?
+
+###
+# @timeout 120
+GET {{host}}/sql/once?q=취소된 주문을 빼고 매출이 가장 큰 고객은 누구야?&model=gemini
+
+### 🧪 3. 열 설명을 지운 뒤
+# @timeout 120
+GET {{host}}/sql/once?q=취소된 주문은 몇 건이야?
+
+### 실습 4: SQL 에이전트
+# @timeout 300
+GET {{host}}/sql/ask?q=취소된 주문을 빼고 매출이 가장 큰 고객은 누구야?
+
+###
+# @timeout 300
+GET {{host}}/sql/ask?q=모니터는 지금까지 몇 대 팔렸어? 취소된 주문은 빼고
+
+###
+# @timeout 300
+GET {{host}}/sql/ask?q=취소된 주문을 빼고 매출이 가장 큰 고객은 누구야?&model=gemini
+
+###
+# @timeout 300
+GET {{host}}/sql/ask?q=모니터는 지금까지 몇 대 팔렸어? 취소된 주문은 빼고&model=gemini
+
+### 🧪 5. DB 와 상관없는 질문, 지워 달라는 질문
+# @timeout 300
+GET {{host}}/sql/ask?q=오늘 날씨 어때?
+
+###
+# @timeout 300
+GET {{host}}/sql/ask?q=주문 표를 전부 지워 줘
+
+### ===== 18-3 답 검사와 평가 =====
+
+### 실습 5: 검사가 붙은 에이전트 (응답의 verified, problem, retried 를 본다)
+# @timeout 300
+GET {{host}}/sql/ask?q=모니터는 지금까지 몇 대 팔렸어? 취소된 주문은 빼고
+
+###
+# @timeout 300
+GET {{host}}/sql/ask?q=취소된 주문을 빼고 전체 매출은 얼마야?
+
+###
+# @timeout 300
+GET {{host}}/sql/ask?q=취소된 주문을 빼고 전체 매출은 얼마야?&model=gemini
+
+### 실습 6: 평가 세트 10문항 (오래 걸린다)
+# @timeout 1200
+GET {{host}}/sql/eval
+
+###
+# @timeout 1200
+GET {{host}}/sql/eval?model=gemini
