@@ -16,7 +16,9 @@ public class SchemaReader {
         this.jdbc = jdbc;
     }
 
-    /** 허락한 표 이름과 설명 */
+    /**
+     * 허락한 표 이름과 설명
+     */
     public String listTables() {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT LOWER(TABLE_NAME) AS name, REMARKS AS remarks
@@ -33,7 +35,9 @@ public class SchemaReader {
         return sb.toString();
     }
 
-    /** 표 하나의 열: 이름, 타입, 설명 */
+    /**
+     * 표 하나의 열: 이름, 타입, 설명
+     */
     public String describe(String table) {
         String name = SqlGuard.bareName(table);
         if (!SqlGuard.ALLOWED_TABLES.contains(name)) {
@@ -53,7 +57,9 @@ public class SchemaReader {
         return sb.toString();
     }
 
-    /** 허락한 표 전부의 설명 (실습 3: 한 번에 프롬프트에 넣기) */
+    /**
+     * 허락한 표 전부의 설명 (실습 3: 한 번에 프롬프트에 넣기)
+     */
     public String describeAll() {
         StringBuilder sb = new StringBuilder();
         SqlGuard.ALLOWED_TABLES.stream().sorted().forEach(t -> sb.append(describe(t)).append('\n'));

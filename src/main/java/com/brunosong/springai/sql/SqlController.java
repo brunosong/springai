@@ -23,14 +23,16 @@ public class SqlController {
 
     private final ChatClient gemini;
     private final ChatClient ollama;
+    private final SqlAgent agent;
 
     public SqlController(@Qualifier("geminiChatClient") ChatClient gemini,
                          @Qualifier("ollamaChatClient") ChatClient ollama,
-                         SchemaReader schema, SqlRunner runner) {
+                         SchemaReader schema, SqlRunner runner, SqlAgent agent) {
         this.gemini = gemini;
         this.ollama = ollama;
         this.schema = schema;
         this.runner = runner;
+        this.agent = agent;
     }
 
     // ---------- 실습 1: 스키마 보기 ----------
@@ -85,6 +87,13 @@ public class SqlController {
         out.put("sql", draft == null ? null : draft.sql());
         out.putAll(run(draft == null ? "" : draft.sql()));
         return out;
+    }
+
+    // ---------- 실습 4: SQL 에이전트 ----------
+    @GetMapping("/ask")
+    public SqlAgent.Result ask(@RequestParam String q,
+                               @RequestParam(defaultValue = "ollama") String model) {
+        return agent.ask(pick(model), q);
     }
 
 }
