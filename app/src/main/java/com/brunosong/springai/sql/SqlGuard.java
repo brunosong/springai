@@ -12,19 +12,11 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** 모델이 만든 SQL 을 실행하기 전에 검사한다: 문장 하나, SELECT 만, 허락한 표만 */
+/** 모델에게 허락한 표. 실습 2에서 SQL 검사(check)를 더한다 */
 @Component
 public class SqlGuard {
 
     public static final Set<String> ALLOWED_TABLES = Set.of("customers", "products", "orders", "order_items");
-
-    /** PUBLIC.ORDERS, "orders" → orders */
-    static String bareName(String name) {
-        String n = name.replace("\"", "").replace("`", "");
-        int dot = n.lastIndexOf('.');
-        if (dot >= 0) n = n.substring(dot + 1);
-        return n.toLowerCase(Locale.ROOT);
-    }
 
     public static class Rejected extends RuntimeException {
         public Rejected(String message) { super(message); }
@@ -43,7 +35,7 @@ public class SqlGuard {
         if (statements.size() != 1) {
             throw new Rejected("문장은 하나만 된다 (지금 " + statements.size() + "개)");
         }
-        Statement st = statements.get(0);
+        Statement st = statements.getFirst();
         if (!(st instanceof Select)) {
             throw new Rejected("SELECT 만 된다 (지금 " + st.getClass().getSimpleName() + ")");
         }
@@ -64,6 +56,14 @@ public class SqlGuard {
         if (s == null) return "";
         int nl = s.indexOf('\n');
         return nl < 0 ? s : s.substring(0, nl);
+    }
+
+    /** PUBLIC.ORDERS, "orders" → orders */
+    static String bareName(String name) {
+        String n = name.replace("\"", "").replace("`", "");
+        int dot = n.lastIndexOf('.');
+        if (dot >= 0) n = n.substring(dot + 1);
+        return n.toLowerCase(Locale.ROOT);
     }
 
 }

@@ -1,5 +1,6 @@
 package com.brunosong.springai.sql;
 
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -8,17 +9,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/** DB 에서 표·열 설명을 읽어 모델이 읽기 좋은 글로 만든다 */
 @Component
 public class SchemaReader {
+
     private final JdbcTemplate jdbc;
 
     public SchemaReader(@Qualifier("readerJdbc") JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
-    /**
-     * 허락한 표 이름과 설명
-     */
+    /** 허락한 표 이름과 설명 */
     public String listTables() {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT LOWER(TABLE_NAME) AS name, REMARKS AS remarks
@@ -35,9 +36,7 @@ public class SchemaReader {
         return sb.toString();
     }
 
-    /**
-     * 표 하나의 열: 이름, 타입, 설명
-     */
+    /** 표 하나의 열: 이름, 타입, 설명 */
     public String describe(String table) {
         String name = SqlGuard.bareName(table);
         if (!SqlGuard.ALLOWED_TABLES.contains(name)) {
@@ -57,12 +56,11 @@ public class SchemaReader {
         return sb.toString();
     }
 
-    /**
-     * 허락한 표 전부의 설명 (실습 3: 한 번에 프롬프트에 넣기)
-     */
+    /** 허락한 표 전부의 설명 (실습 3: 한 번에 프롬프트에 넣기) */
     public String describeAll() {
         StringBuilder sb = new StringBuilder();
         SqlGuard.ALLOWED_TABLES.stream().sorted().forEach(t -> sb.append(describe(t)).append('\n'));
         return sb.toString();
     }
+
 }
