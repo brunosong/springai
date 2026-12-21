@@ -1,0 +1,216 @@
+### 기초 01 — LLM은 어떻게 답을 만드나
+### Spring AI 앱을 띄우지 않는다. Ollama(11434)와 Gemini에 직접 보낸다.
+### Gemini 요청에는 http-client.private.env.json 의 "geminiKey" 가 필요하다.
+
+### 실습 1-1. 다음 토큰 확률 보기 (raw: 템플릿 없이 글을 그대로 이어 쓰게 한다)
+# @timeout 120
+POST {{ollama}}/api/generate
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "prompt": "대한민국의 수도는",
+  "raw": true,
+  "stream": false,
+  "logprobs": true,
+  "top_logprobs": 5,
+  "options": { "temperature": 0, "num_predict": 6 }
+}
+
+### 실습 1-2. 토큰 수 재기 — 영어
+POST {{ollama}}/api/generate
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "prompt": "Hello, how are you today?",
+  "raw": true,
+  "stream": false,
+  "options": { "num_predict": 1 }
+}
+
+### 실습 1-2. 토큰 수 재기 — 한국어
+POST {{ollama}}/api/generate
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "prompt": "안녕하세요, 오늘 기분 어떠세요?",
+  "raw": true,
+  "stream": false,
+  "options": { "num_predict": 1 }
+}
+
+### 실습 2. temperature 0 — 여러 번 보내 보자
+POST {{ollama}}/api/generate
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "prompt": "고양이 이름 하나만 지어줘. 이름만 답해.",
+  "stream": false,
+  "think": false,
+  "options": { "temperature": 0, "num_predict": 20 }
+}
+
+### 실습 2. temperature 1.5 — 여러 번 보내 보자
+POST {{ollama}}/api/generate
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "prompt": "고양이 이름 하나만 지어줘. 이름만 답해.",
+  "stream": false,
+  "think": false,
+  "options": { "temperature": 1.5, "num_predict": 20 }
+}
+
+### 실습 3-1. 메시지 목록으로 보내기 (/api/chat)
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "qwen2.5:3b",
+  "stream": false,
+  "messages": [
+    { "role": "system", "content": "너는 해적이다. 모든 문장을 '아르르!'로 끝낸다." },
+    { "role": "user", "content": "오늘 날씨 어때?" }
+  ],
+  "options": { "temperature": 0, "num_predict": 60 }
+}
+
+### 실습 3-2. 같은 내용을 한 줄 글로 직접 써서 보내기 (raw)
+POST {{ollama}}/api/generate
+Content-Type: application/json
+
+{
+  "model": "qwen2.5:3b",
+  "stream": false,
+  "raw": true,
+  "prompt": "<|im_start|>system\n너는 해적이다. 모든 문장을 '아르르!'로 끝낸다.<|im_end|>\n<|im_start|>user\n오늘 날씨 어때?<|im_end|>\n<|im_start|>assistant\n",
+  "options": { "temperature": 0, "num_predict": 60 }
+}
+
+### 실습 3-3. 템플릿이 먹는 토큰 — raw로 "안녕"
+POST {{ollama}}/api/generate
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "prompt": "안녕",
+  "raw": true,
+  "stream": false,
+  "options": { "num_predict": 1 }
+}
+
+### 실습 3-3. 템플릿이 먹는 토큰 — raw 없이 "안녕"
+POST {{ollama}}/api/generate
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "prompt": "안녕",
+  "stream": false,
+  "think": false,
+  "options": { "num_predict": 1 }
+}
+
+### 실습 4-1. 이름 알려 주기
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [
+    { "role": "user", "content": "내 이름은 브루노야. 기억해 줘." }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 4-2. 다음 요청에서 물어보기 — 앞 대화를 안 보낸다
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [
+    { "role": "user", "content": "내 이름이 뭐라고 했지?" }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 4-3. 앞 대화를 같이 보낸다
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [
+    { "role": "user", "content": "내 이름은 브루노야. 기억해 줘." },
+    { "role": "assistant", "content": "네, 브루노님. **브루노**님이라는 이름을 기억하겠습니다. 😊" },
+    { "role": "user", "content": "내 이름이 뭐라고 했지?" }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 4-4. 있지도 않았던 대화를 지어서 보낸다
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [
+    { "role": "user", "content": "내 이름은 브루노야." },
+    { "role": "assistant", "content": "반가워요, 브루노님!" },
+    { "role": "user", "content": "내 이름이 뭐라고 했지?" }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 5-1. Gemini — 한 번 묻기 (응답 모양 보기)
+# @timeout 60
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
+Content-Type: application/json
+x-goog-api-key: {{geminiKey}}
+
+{
+  "contents": [
+    { "role": "user", "parts": [ { "text": "대한민국의 수도는 어디야? 한 문장으로." } ] }
+  ],
+  "generationConfig": { "temperature": 0 }
+}
+
+### 실습 5-2. Gemini — 토큰만 세기 (모델을 돌리지 않는다)
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:countTokens
+Content-Type: application/json
+x-goog-api-key: {{geminiKey}}
+
+{
+  "contents": [
+    { "role": "user", "parts": [ { "text": "대한민국의 수도는 어디야? 한 문장으로." } ] }
+  ]
+}
+
+### 실습 5-3. Gemini — system과 지어낸 대화
+# @timeout 60
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
+Content-Type: application/json
+x-goog-api-key: {{geminiKey}}
+
+{
+  "systemInstruction": { "parts": [ { "text": "너는 해적이다. 모든 문장을 '아르르!'로 끝낸다." } ] },
+  "contents": [
+    { "role": "user",  "parts": [ { "text": "내 이름은 브루노야." } ] },
+    { "role": "model", "parts": [ { "text": "반가워요, 브루노님!" } ] },
+    { "role": "user",  "parts": [ { "text": "내 이름이 뭐라고 했지?" } ] }
+  ],
+  "generationConfig": { "temperature": 0 }
+}

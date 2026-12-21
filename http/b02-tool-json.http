@@ -1,0 +1,355 @@
+### 기초 02 — 도구 호출과 JSON 출력의 진짜 모습
+### Spring AI 앱을 띄우지 않는다. Ollama(11434)와 Gemini에 직접 보낸다.
+
+### 실습 1. 템플릿 보기 — 도구 목록이 어디로 들어가는지 (template 칸)
+POST {{ollama}}/api/show
+Content-Type: application/json
+
+{ "model": "qwen2.5:3b" }
+
+### 실습 2-1. raw — 도구 설명을 system 글로 직접 써 넣고 이어 쓰게 한다
+# @timeout 120
+POST {{ollama}}/api/generate
+Content-Type: application/json
+
+{
+  "model": "qwen2.5:3b",
+  "stream": false,
+  "raw": true,
+  "prompt": "<|im_start|>system\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n{\"type\": \"function\", \"function\": {\"name\":\"getWeather\",\"description\":\"도시의 현재 날씨를 알려 준다\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\",\"description\":\"도시 이름\"}},\"required\":[\"city\"]}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call><|im_end|>\n<|im_start|>user\n부산 날씨 어때?<|im_end|>\n<|im_start|>assistant\n",
+  "options": { "temperature": 0, "num_predict": 80 }
+}
+
+### 실습 2-2. chat + tools — 같은 일을 Ollama가 대신 해 준다
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "qwen2.5:3b",
+  "stream": false,
+  "messages": [ { "role": "user", "content": "부산 날씨 어때?" } ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "getWeather",
+        "description": "도시의 현재 날씨를 알려 준다",
+        "parameters": {
+          "type": "object",
+          "properties": { "city": { "type": "string", "description": "도시 이름" } },
+          "required": ["city"]
+        }
+      }
+    }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 3-1. 첫 번째 왕복 — 모델이 도구를 "부탁"한다
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [ { "role": "user", "content": "부산 날씨 어때?" } ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "getWeather",
+        "description": "도시의 현재 날씨를 알려 준다",
+        "parameters": {
+          "type": "object",
+          "properties": { "city": { "type": "string", "description": "도시 이름" } },
+          "required": ["city"]
+        }
+      }
+    }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 3-2. 두 번째 왕복 — 우리가 "실행한 결과"를 붙여서 다시 보낸다
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [
+    { "role": "user", "content": "부산 날씨 어때?" },
+    { "role": "assistant", "content": "", "tool_calls": [ { "function": { "name": "getWeather", "arguments": { "city": "부산" } } } ] },
+    { "role": "tool", "tool_name": "getWeather", "content": "{\"city\":\"부산\",\"sky\":\"흐림\",\"temp\":12}" }
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "getWeather",
+        "description": "도시의 현재 날씨를 알려 준다",
+        "parameters": {
+          "type": "object",
+          "properties": { "city": { "type": "string", "description": "도시 이름" } },
+          "required": ["city"]
+        }
+      }
+    }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 3-3. 도구가 필요 없는 말 — 모델이 부르지 않는다
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [ { "role": "user", "content": "안녕? 반가워" } ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "getWeather",
+        "description": "도시의 현재 날씨를 알려 준다",
+        "parameters": {
+          "type": "object",
+          "properties": { "city": { "type": "string", "description": "도시 이름" } },
+          "required": ["city"]
+        }
+      }
+    }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 3-4. 도시를 안 알려 준다
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [ { "role": "user", "content": "날씨 어때?" } ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "getWeather",
+        "description": "도시의 현재 날씨를 알려 준다",
+        "parameters": {
+          "type": "object",
+          "properties": { "city": { "type": "string", "description": "도시 이름" } },
+          "required": ["city"]
+        }
+      }
+    }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 3-5. 두 도시를 한꺼번에 묻는다
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [ { "role": "user", "content": "부산이랑 서울 날씨 알려줘" } ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "getWeather",
+        "description": "도시의 현재 날씨를 알려 준다",
+        "parameters": {
+          "type": "object",
+          "properties": { "city": { "type": "string", "description": "도시 이름" } },
+          "required": ["city"]
+        }
+      }
+    }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 4-1. 말도 안 되는 결과를 돌려준다 (부산 영하 40도 눈보라)
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [
+    { "role": "user", "content": "부산 날씨 어때?" },
+    { "role": "assistant", "content": "", "tool_calls": [ { "function": { "name": "getWeather", "arguments": { "city": "부산" } } } ] },
+    { "role": "tool", "tool_name": "getWeather", "content": "{\"city\":\"부산\",\"sky\":\"눈보라\",\"temp\":-40}" }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 4-2. 오류를 돌려준다
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [
+    { "role": "user", "content": "부산 날씨 어때?" },
+    { "role": "assistant", "content": "", "tool_calls": [ { "function": { "name": "getWeather", "arguments": { "city": "부산" } } } ] },
+    { "role": "tool", "tool_name": "getWeather", "content": "오류: 날씨 서버에 연결할 수 없음" }
+  ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 5-1. Gemini — 첫 번째 왕복. 받은 content를 통째로 저장해 둔다
+# @timeout 60
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
+Content-Type: application/json
+x-goog-api-key: {{geminiKey}}
+
+{
+  "contents": [
+    { "role": "user", "parts": [ { "text": "부산 날씨 어때?" } ] }
+  ],
+  "tools": [
+    {
+      "functionDeclarations": [
+        {
+          "name": "getWeather",
+          "description": "도시의 현재 날씨를 알려 준다",
+          "parameters": {
+            "type": "object",
+            "properties": { "city": { "type": "string", "description": "도시 이름" } },
+            "required": ["city"]
+          }
+        }
+      ]
+    }
+  ],
+  "generationConfig": { "temperature": 0 }
+}
+
+> {%
+    // 모델이 준 덩어리(functionCall + thoughtSignature)를 손대지 않고 다음 요청에 그대로 넣기 위해 저장한다
+    client.global.set("geminiToolTurn", JSON.stringify(response.body.candidates[0].content));
+%}
+
+### 실습 5-2. Gemini — 두 번째 왕복. 저장한 덩어리 + functionResponse
+# @timeout 60
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
+Content-Type: application/json
+x-goog-api-key: {{geminiKey}}
+
+{
+  "contents": [
+    { "role": "user", "parts": [ { "text": "부산 날씨 어때?" } ] },
+    {{geminiToolTurn}},
+    { "role": "user", "parts": [ { "functionResponse": { "name": "getWeather", "response": { "city": "부산", "sky": "흐림", "temp": 12 } } } ] }
+  ],
+  "tools": [
+    {
+      "functionDeclarations": [
+        {
+          "name": "getWeather",
+          "description": "도시의 현재 날씨를 알려 준다",
+          "parameters": {
+            "type": "object",
+            "properties": { "city": { "type": "string", "description": "도시 이름" } },
+            "required": ["city"]
+          }
+        }
+      ]
+    }
+  ],
+  "generationConfig": { "temperature": 0 }
+}
+
+### 실습 6-1. JSON — 프롬프트로만 부탁한다
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [ { "role": "user", "content": "봉준호 감독 영화 하나를 JSON으로 알려줘. title, year 두 칸만." } ],
+  "options": { "temperature": 0 }
+}
+
+### 실습 6-2. JSON — format에 스키마를 준다
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [ { "role": "user", "content": "봉준호 감독 영화 하나 알려줘" } ],
+  "format": {
+    "type": "object",
+    "properties": { "title": { "type": "string" }, "year": { "type": "integer" } },
+    "required": ["title", "year"]
+  },
+  "options": { "temperature": 0 }
+}
+
+### 실습 6-3. JSON — 모델이 모르는 칸(국내 매출)을 스키마에 넣는다
+# @timeout 120
+POST {{ollama}}/api/chat
+Content-Type: application/json
+
+{
+  "model": "gemma4:e4b",
+  "stream": false,
+  "think": false,
+  "messages": [ { "role": "user", "content": "봉준호 감독 영화 하나 알려줘" } ],
+  "format": {
+    "type": "object",
+    "properties": {
+      "title": { "type": "string" },
+      "year": { "type": "integer" },
+      "boxOfficeKrw": { "type": "integer" }
+    },
+    "required": ["title", "year", "boxOfficeKrw"]
+  },
+  "options": { "temperature": 0 }
+}
+
+### 실습 6-4. Gemini — responseSchema
+# @timeout 60
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
+Content-Type: application/json
+x-goog-api-key: {{geminiKey}}
+
+{
+  "contents": [ { "role": "user", "parts": [ { "text": "봉준호 감독 영화 하나 알려줘" } ] } ],
+  "generationConfig": {
+    "temperature": 0,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "object",
+      "properties": { "title": { "type": "string" }, "year": { "type": "integer" } },
+      "required": ["title", "year"]
+    }
+  }
+}
