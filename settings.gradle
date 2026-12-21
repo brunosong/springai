@@ -1,3 +1,4 @@
 rootProject.name = 'springai'
-include 'mcp-server'
-include 'digital-twin'
+
+include 'app'          // 공부용 앱 (1~18장 + 디지털 트윈). 포트 9080
+include 'mcp-server'   // 10장 MCP 서버. 포트 8081

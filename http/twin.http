@@ -1,0 +1,23 @@
+### 디지털 트윈 — 화면은 브라우저로 {{host}}/twin 을 연다
+
+### 상태 확인
+GET {{host}}/twin/health
+
+### 첫 질문 (session_id 를 비워 두면 새로 발급한다)
+# @timeout 90
+POST {{host}}/twin/chat
+Content-Type: application/json
+
+{ "message": "안녕하세요, 어떤 일을 하세요?" }
+
+> {% client.global.set("twinSession", response.body.session_id); %}
+
+### 이어서 묻기 (위 응답의 session_id 를 쓴다)
+# @timeout 90
+POST {{host}}/twin/chat
+Content-Type: application/json
+
+{ "message": "최근에 한 프로젝트 하나만 소개해 주세요", "session_id": "{{twinSession}}" }
+
+### 대화 기록 보기
+GET {{host}}/twin/conversation/{{twinSession}}

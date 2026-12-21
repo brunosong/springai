@@ -41,7 +41,7 @@ application-local.yaml
 application-local.yml
 
 ### digital-twin 개인 자료 ###
-digital-twin/src/main/resources/data/*.pdf
+app/src/main/resources/digitaltwin/*.pdf
 twin-memory/
 
 ### HTTP Client 비밀값 ###
