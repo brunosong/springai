@@ -9,7 +9,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -93,6 +95,41 @@ public class SqlController {
     public SqlAgent.Result ask(@RequestParam String q,
                                @RequestParam(defaultValue = "ollama") String model) {
         return agent.ask(pick(model), q);
+    }
+
+    // ---------- 실습 6: 평가 세트 ----------
+    @GetMapping("/eval")
+    public Map<String, Object> eval(@RequestParam(defaultValue = "ollama") String model) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        int pass = 0;
+        for (SqlEval.Case c : SqlEval.CASES) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("question", c.question());
+            try {
+                SqlAgent.Result r = agent.ask(pick(model), c.question());
+                QueryResult gold = runner.run(c.goldSql());
+                boolean ok = r.result() != null && SqlEval.sameResult(gold, r.result());
+                if (ok) pass++;
+                row.put("pass", ok);
+                row.put("answer", r.answer());
+                row.put("sql", r.sql());
+                row.put("expected", gold.rows());
+                row.put("got", r.result() == null ? null : r.result().rows());
+                row.put("verified", r.verified());
+                row.put("retried", r.retried());
+                row.put("queries", r.queries());
+            } catch (Exception e) {
+                row.put("pass", false);
+                row.put("error", e.getMessage());
+            }
+            rows.add(row);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("model", model);
+        out.put("pass", pass);
+        out.put("total", SqlEval.CASES.size());
+        out.put("cases", rows);
+        return out;
     }
 
 }
