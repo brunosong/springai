@@ -5,6 +5,8 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /** 고객 한 명, 질문 하나를 위한 도구. 고객 번호는 모델이 아니라 코드가 넣는다 */
@@ -13,11 +15,17 @@ public class SupportTools {
 
     private final String customerId;
     private final OrderClient orders;
+    private final PolicyStore policy;
 
-    public SupportTools(String customerId, OrderClient orders) {
+    private final Set<String> seenPolicies = ConcurrentHashMap.newKeySet();     // searchPolicy 가 보여 준 조항
+
+    public SupportTools(String customerId, OrderClient orders, PolicyStore policy) {
         this.customerId = customerId;
         this.orders = orders;
+        this.policy = policy;
     }
+
+    public Set<String> seenPolicies() { return Set.copyOf(seenPolicies); }
 
     @Tool(description = "지금 상담 중인 고객의 주문 목록을 본다")
     public String myOrders() {
@@ -35,6 +43,16 @@ public class SupportTools {
         return orders.getOrder(customerId, orderId)
                 .map(SupportTools::line)
                 .orElse("이 고객의 주문 중에 " + orderId + " 는 없다.");
+    }
+
+    @Tool(description = "환불·배송·교환·개인정보 규정을 찾는다. 규정을 말하기 전에 꼭 부른다")
+    public String searchPolicy(@ToolParam(description = "찾을 내용. 예: 반품 배송비") String query) {
+        List<PolicyStore.Section> found = policy.search(query);
+        log.info("[tool] searchPolicy({}) → {}", query, found.stream().map(PolicyStore.Section::id).toList());
+        found.forEach(s -> seenPolicies.add(s.id()));
+        return found.stream()
+                .map(s -> "[%s] %s\n%s".formatted(s.id(), s.title(), s.text()))
+                .collect(Collectors.joining("\n\n"));
     }
 
     /** 모델에게는 필요한 칸만 보여 준다. 받는 사람 이름·전화·주소는 뺀다 */

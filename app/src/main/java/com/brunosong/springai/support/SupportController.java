@@ -42,12 +42,27 @@ public class SupportController {
                 .orElse(Map.of("message", "주문을 찾을 수 없다: " + orderId));
     }
 
-    // ---------- 실습 2: 상담 ----------
+    // ---------- 실습 2~: 상담 ----------
     @GetMapping("/chat")
-    public Map<String, Object> chat(@RequestHeader("X-Customer-Id") String customerId,
-                                    @RequestParam String q,
-                                    @RequestParam(defaultValue = "ollama") String model) {
-        String answer = agent.chat(pick(model), customerId, q);
-        return Map.of("customer", customerId, "answer", answer == null ? "" : answer);
+    public SupportAgent.Reply chat(@RequestHeader("X-Customer-Id") String customerId,
+                                   @RequestHeader(value = "X-Session-Id", defaultValue = "s1") String sessionId,
+                                   @RequestParam String q,
+                                   @RequestParam(defaultValue = "ollama") String model) {
+        return agent.chat(pick(model), customerId, sessionId, q);
+    }
+
+    // ---------- 실습 4: 대화 기억 ----------
+    @GetMapping("/history")
+    public List<String> history(@RequestHeader("X-Customer-Id") String customerId,
+                                @RequestHeader(value = "X-Session-Id", defaultValue = "s1") String sessionId) {
+        return agent.history(customerId, sessionId).stream()
+                .map(m -> m.getMessageType() + " : " + m.getText())
+                .toList();
+    }
+
+    @DeleteMapping("/history")
+    public void clear(@RequestHeader("X-Customer-Id") String customerId,
+                      @RequestHeader(value = "X-Session-Id", defaultValue = "s1") String sessionId) {
+        agent.clear(customerId, sessionId);
     }
 }
