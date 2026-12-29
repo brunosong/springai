@@ -40,6 +40,11 @@ public class OrderClient {
         }
     }
 
+    /** 승인된 환불만 여기로 온다. 같은 requestKey 로 다시 부르면 서버가 처음 결과를 돌려준다 */
+    public String refund(String customerId, String orderId, String requestKey) {
+        return call("refundOrder", Map.of("customerId", customerId, "orderId", orderId, "requestId", requestKey));
+    }
+
     private String call(String tool, Map<String, Object> args) {
         // 여기서 직접 MCP 서버에 도구를 부른다.
         McpSchema.CallToolResult result = clients.getFirst()

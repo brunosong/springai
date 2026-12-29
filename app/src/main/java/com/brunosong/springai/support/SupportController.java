@@ -13,14 +13,16 @@ public class SupportController {
 
     private final OrderClient orders;
     private final SupportAgent agent;
+    private final ApprovalQueue approvals;
     private final ChatClient gemini;
     private final ChatClient ollama;
 
-    public SupportController(OrderClient orders, SupportAgent agent,
+    public SupportController(OrderClient orders, SupportAgent agent, ApprovalQueue approvals,
                              @Qualifier("geminiChatClient") ChatClient gemini,
                              @Qualifier("ollamaChatClient") ChatClient ollama) {
         this.orders = orders;
         this.agent = agent;
+        this.approvals = approvals;
         this.gemini = gemini;
         this.ollama = ollama;
     }
@@ -64,5 +66,21 @@ public class SupportController {
     public void clear(@RequestHeader("X-Customer-Id") String customerId,
                       @RequestHeader(value = "X-Session-Id", defaultValue = "s1") String sessionId) {
         agent.clear(customerId, sessionId);
+    }
+
+    // ---------- 실습 5: 상담원 화면 (실무라면 상담원 권한이 있어야 한다) ----------
+    @GetMapping("/approvals")
+    public List<ApprovalQueue.RefundRequest> approvals() {
+        return approvals.all();
+    }
+
+    @PostMapping("/approvals/{id}/approve")
+    public ApprovalQueue.RefundRequest approve(@PathVariable String id) {
+        return approvals.approve(id);
+    }
+
+    @PostMapping("/approvals/{id}/reject")
+    public ApprovalQueue.RefundRequest reject(@PathVariable String id, @RequestParam String why) {
+        return approvals.reject(id, why);
     }
 }

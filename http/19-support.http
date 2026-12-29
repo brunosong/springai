@@ -173,3 +173,11 @@ GET {{host}}/support/eval
 ### 실습 7: gemini
 # @timeout 1800
 GET {{host}}/support/eval?model=gemini
+
+### 실습 7: 세 번씩 (gemini, 사용량 한도에 걸릴 수 있다)
+# @timeout 1800
+GET {{host}}/support/eval?model=gemini&times=3
+
+### 실습 7: 두 번씩 (ollama)
+# @timeout 1800
+GET {{host}}/support/eval?times=2

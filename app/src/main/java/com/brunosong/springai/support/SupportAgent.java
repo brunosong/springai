@@ -44,21 +44,23 @@ public class SupportAgent {
      * modelAnswer : 모델이 쓴 답 그대로 (비교용)
      * policies    : 이번 질문에서 searchPolicy 가 보여 준 조항
      */
-    public record Reply(String answer, String modelAnswer, boolean verified, String problem,     // 새로
-                        Set<String> policies) {
+    public record Reply(String answer, String modelAnswer, boolean verified, String problem,
+                        Set<String> policies, Set<String> refundRequests) {
     }
 
     private final OrderClient orders;
-    private final PolicyStore policy;                                    // 새로
+    private final PolicyStore policy;
+    private final ApprovalQueue approvals;
 
-    public SupportAgent(OrderClient orders, PolicyStore policy) {        // 바뀜
+    public SupportAgent(OrderClient orders, PolicyStore policy, ApprovalQueue approvals) {
         this.orders = orders;
         this.policy = policy;
+        this.approvals = approvals;
     }
 
     public Reply chat(ChatClient client, String customerId, String sessionId, String question) {   // 바뀜: String → Reply
         String conversationId = customerId + ":" + sessionId;       // 고객이 다르면 대화도 다르다
-        SupportTools tools = new SupportTools(customerId, orders, policy);
+        SupportTools tools = new SupportTools(customerId, orders, policy, approvals, conversationId);
 
         String modelAnswer;
         try {
@@ -79,8 +81,10 @@ public class SupportAgent {
         if (problem != null) {
             log.warn("[support] 검사 실패 → 상담원 연결: {} / 모델 답: {}", problem, modelAnswer);
         }
+
         String answer = problem == null ? modelAnswer : HANDOFF;
-        return new Reply(answer, modelAnswer, problem == null, problem, tools.seenPolicies());
+        return new Reply(answer, modelAnswer, problem == null, problem,
+                tools.seenPolicies(), tools.openedRequests());
     }
 
     public List<Message> history(String customerId, String sessionId) {
@@ -104,6 +108,7 @@ public class SupportAgent {
     private static ToolCallingManager limits() {
         return ToolCallingManager.builder()
                 .maxTotalToolCalls(8)
+                .maxCallsPerTool("requestRefund", 2)
                 .onLimitExceeded(ToolCallLimitBehavior.RETURN_ERROR_RESPONSE)
                 .build();
     }
