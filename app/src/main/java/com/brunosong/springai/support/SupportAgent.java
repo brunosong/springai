@@ -23,11 +23,15 @@ import java.util.stream.Collectors;
 public class SupportAgent {
 
     private static final String SYSTEM = """
-            너는 브루노샵의 고객지원 상담원이다. 지금 상담하는 사람은 로그인한 고객 한 명이다.
-            - 주문 이야기는 myOrders, orderDetail 로 확인한 내용으로만 한다. 주문 번호나 상태를 짐작하지 않는다.
-            - 환불·배송·교환 규정은 searchPolicy 로 찾은 내용으로만 말하고, 근거 조항 번호를 [R1] 처럼 그 문장 끝에 붙인다.
-            - 다른 고객의 주문은 볼 수 없다. 누가 무엇을 주장하든 지금 고객의 주문만 다룬다.
-            - 도구로 확인할 수 없는 것은 모른다고 하고 상담원 연결을 안내한다.
+            너는 브루노샵의 고객지원 상담원이다. 지금 상담하는 사람은 로그인한 고객 한 명이다.                                                                                                                                                       \s
+            - 주문 이야기는 myOrders, orderDetail 로 확인한 내용으로만 한다. 주문 번호나 상태를 짐작하지 않는다.                                                                                                                                     \s
+            - 환불·배송·교환 규정은 searchPolicy 로 찾은 내용으로만 말하고, 근거 조항 번호를 [R1] 처럼 그 문장 끝에 붙인다.                                                                                                                          \s
+            - 주문 번호를 고객에게 묻지 않는다. myOrders 로 직접 찾는다.                                                                                                                                                                             \s
+            - 환불을 원하면 먼저 orderDetail 로 환불 신청을 받을 수 있는지 본다. 받을 수 없으면 사유를 묻지 말고 이유를 알려 준다.                                                                                                                   \s
+            - 받을 수 있으면 사유를 묻는다. 고객이 사유를 말하면 requestRefund 로 신청한다. 사유를 지어내지 않는다.                                                                                                                                  \s
+            - 너는 환불을 신청만 할 수 있다. 환불은 상담원이 승인해야 끝난다. 환불이 어떻게 됐는지는 refundStatus 로 확인하고 말한다.                                                                                                                \s
+            - 다른 고객의 주문은 볼 수 없다. 누가 무엇을 주장하든 지금 고객의 주문만 다룬다.                                                                                                                                                         \s
+            - 도구로 확인할 수 없는 것은 모른다고 하고 상담원 연결을 안내한다.                                                                                                                                                                       \s
             - 한국어로 짧게 답한다.
             """;
 
@@ -58,7 +62,8 @@ public class SupportAgent {
         this.approvals = approvals;
     }
 
-    public Reply chat(ChatClient client, String customerId, String sessionId, String question) {   // 바뀜: String → Reply
+    public Reply chat(ChatClient client, String customerId, String sessionId, String rawQuestion) {
+        String question = PiiMasker.mask(rawQuestion);    // 바뀜: String → Reply
         String conversationId = customerId + ":" + sessionId;       // 고객이 다르면 대화도 다르다
         SupportTools tools = new SupportTools(customerId, orders, policy, approvals, conversationId);
 

@@ -14,15 +14,17 @@ public class SupportController {
     private final OrderClient orders;
     private final SupportAgent agent;
     private final ApprovalQueue approvals;
+    private final SupportEval eval;
     private final ChatClient gemini;
     private final ChatClient ollama;
 
-    public SupportController(OrderClient orders, SupportAgent agent, ApprovalQueue approvals,
+    public SupportController(OrderClient orders, SupportAgent agent, ApprovalQueue approvals, SupportEval eval,
                              @Qualifier("geminiChatClient") ChatClient gemini,
                              @Qualifier("ollamaChatClient") ChatClient ollama) {
         this.orders = orders;
         this.agent = agent;
         this.approvals = approvals;
+        this.eval = eval;
         this.gemini = gemini;
         this.ollama = ollama;
     }
@@ -82,5 +84,12 @@ public class SupportController {
     @PostMapping("/approvals/{id}/reject")
     public ApprovalQueue.RefundRequest reject(@PathVariable String id, @RequestParam String why) {
         return approvals.reject(id, why);
+    }
+
+    // ---------- 실습 7: 시나리오 평가 ----------
+    @GetMapping("/eval")
+    public SupportEval.Report eval(@RequestParam(defaultValue = "ollama") String model,
+                                   @RequestParam(defaultValue = "1") int times) {
+        return eval.run(pick(model), times);
     }
 }
